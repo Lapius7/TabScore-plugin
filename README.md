@@ -34,6 +34,8 @@ TabScore counts what players do (blocks mined, mobs killed, distance walked, pla
 
 - **Its own statistics**: totals and daily values per player, stored in SQLite. Past values stay across restarts.
 - **Switch with a command**: `/tabscore change mine:diamond_ore:today` changes the tab list number for everyone. The choice survives restarts.
+- **Live values too**: ping, health and time since joining can be shown as well. Ping is colored as low, medium or high.
+- **Described completion**: Tab suggestions for items come with a short description.
 - **Rankings and details**: `/tabscore me`, `top` and `info` show a single value, the top 10, or the full list with today's numbers.
 - **Server load placeholders**: entity, chunk, TPS, MSPT, CPU and RAM values that resolve on any thread, so TAB can use them.
 - **One-time import**: read the game's own statistics files, including offline players, and add them to the database.
@@ -53,18 +55,20 @@ You need Paper 26.3 and Java 25. PlaceholderAPI is required to use the placehold
 playerlist-objective:
   enabled: true
   value: "%tabscore_value%"
+  fancy-value: "&f%tabscore_display%"
   fancy-display-default: "%player%"   # match your existing setting
 placeholderapi-refresh-intervals:
   default-refresh-interval: 500
   "%tabscore_value%": 1000
+  "%tabscore_display%": 1000
 ```
 
 5. Run `/tab reload`, then choose what to show: `/tabscore change mine`.
 
-`value` must be an integer, and `%tabscore_value%` always returns one.
+`value` must be an integer, and `%tabscore_value%` always returns one. Clients up to 1.20.2 and Bedrock players see it. Clients from 1.20.3 see `fancy-value`, so use `%tabscore_display%` there: it returns text such as `12h 34m` or a colored `45ms`.
 
 > [!NOTE]
-> The TAB display has not been checked on a live server yet. The commands and placeholders are what the plugin provides; how TAB draws the number depends on your TAB version and settings.
+> Checked with TAB 6.2.1 and the official 26.3 client. If your names have long prefixes or suffixes, the value can be cut off at the right edge of a narrow window.
 
 ## Commands
 
@@ -72,9 +76,9 @@ placeholderapi-refresh-intervals:
 
 | Command | Permission | What it does |
 |---|---|---|
-| `/tabscore change <item>` | `tabscore.admin` (OP) | Choose the item shown next to names for everyone. Kept after a restart |
+| `/tabscore change [item]` | `tabscore.admin` (OP) | Choose the item shown next to names for everyone. Kept after a restart. Without an item, shows the current one and a list of common items |
 | `/tabscore me [item]` | `tabscore.use` (everyone) | Your own value |
-| `/tabscore top [item]` | `tabscore.use` | Top 10 players |
+| `/tabscore top [item]` | `tabscore.use` | Top 10 players. `ping` is sorted from the lowest |
 | `/tabscore info [player]` | `tabscore.use` | Full list, with today's values |
 | `/tabscore reload` | `tabscore.admin` | Reload `config.yml` and `lang.yml` |
 | `/tabscore import [confirm]` | OP or console | Import the game's statistics once (cannot be run twice) |
@@ -83,9 +87,11 @@ placeholderapi-refresh-intervals:
 
 `<category>[:<key>][:today|:week]`
 
-Examples: `mine`, `mine:diamond_ore`, `place:stone`, `kill`, `kill:zombie`, `kill:monster`, `deaths`, `deaths:fall`, `distance`, `distance:elytra`, `playtime`, `playtime:active`, `damage_dealt`, `damage_taken:fall`, `mine:stone:today`, `distance:week`. Tab completion also lists block and entity names.
+Examples: `mine`, `mine:diamond_ore`, `place:stone`, `kills`, `kill:zombie`, `kill:monster`, `deaths`, `deaths:fall`, `distance`, `distance:elytra`, `playtime`, `playtime:active`, `playtime:session`, `ping`, `health`, `damage_dealt`, `damage_taken:fall`, `mine:stone:today`, `distance:week`. Tab completion also lists block and entity names.
 
 `today` is the current day in the configured time zone. `week` is the last 7 days including today.
+
+`ping`, `health` and `playtime:session` are live values and are not stored. They do not accept `today` or `week`, and `top` lists online players only.
 
 <details>
 <summary>What is recorded</summary>
@@ -112,9 +118,11 @@ Last login and login count are shown by `/tabscore info`.
 | Placeholder | Value |
 |---|---|
 | `%tabscore_value%` | Value of the selected item (**integer only**, no commas) |
+| `%tabscore_display%` | The same value as short text (`12h 34m`, colored `45ms`) |
 | `%tabscore_label%` | Item name, such as `Blocks mined: stone (today)` |
 | `%tabscore_selector%` / `%tabscore_unit%` | Item ID / unit |
 | `%tabscore_<item>%` | Integer value of any item: `%tabscore_mine:stone%` or `%tabscore_mine_stone_today%` |
+| `%tabscore_display_<item>%` | Short text of any item, e.g. `%tabscore_display_playtime_today%` |
 
 Values come from memory for online players only. Offline players return 0, and the database is never read.
 
@@ -148,6 +156,8 @@ PlaceholderAPI's `%server_total_entities%` does not resolve when TAB calls it fr
 | `daily-retention-days` | `400` | Days of daily values to keep |
 | `default-metric` | `mine` | Item shown until `/tabscore change` is used |
 | `afk-seconds` | `120` | Seconds without movement, view change or action before a player counts as AFK |
+| `ping.interval-seconds` | `3` | How often ping is read (seconds) |
+| `ping.good-below` / `ping.bad-from` | `80` / `180` | Green below the first, red from the second, yellow between |
 | `timezone` | empty | Time zone for day boundaries. Empty uses the server's |
 | `bots.exclude` | `true` | Do not record fake players |
 | `bots.name-regex` / `bots.names` / `bots.uuids` | empty | Bot names (regex or list) and UUIDs to skip |
@@ -158,6 +168,8 @@ PlaceholderAPI's `%server_total_entities%` does not resolve when TAB calls it fr
 ## Notes
 
 - Distance and play time are sampled every second. Teleports are not counted as distance.
+- Each server keeps its own records. Play time is not added up across servers.
+- For Bedrock players joining through Geyser, ping can read lower than it really is while Geyser's `forward-player-ping` is `false`.
 - Crafting with Shift-click is estimated from the smallest ingredient stack.
 - The database has a schema version. Older databases are migrated in order at startup, and a newer one is refused.
 
@@ -167,4 +179,4 @@ PlaceholderAPI's `%server_total_entities%` does not resolve when TAB calls it fr
 
 ## Roadmap
 
-- Check the tab list display on a live server and add screenshots.
+- Add screenshots of the tab list.

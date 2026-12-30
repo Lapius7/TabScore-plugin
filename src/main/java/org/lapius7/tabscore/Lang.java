@@ -24,6 +24,7 @@ final class Lang {
         y = YamlConfiguration.loadConfiguration(f);
         // 既定の文言を改めたもの。手で変えていないときだけ新しい既定に読み替える(ファイルは書き換えない)。
         if ("稼働時間".equals(y.getString("cat.playtime"))) y.set("cat.playtime", null);
+        if ("Mob キル".equals(y.getString("cat.kill"))) y.set("cat.kill", null);
         var in = plugin.getResource("lang.yml");
         if (in != null) y.setDefaults(YamlConfiguration.loadConfiguration(new InputStreamReader(in, StandardCharsets.UTF_8)));
     }

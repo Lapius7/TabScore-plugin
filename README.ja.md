@@ -34,6 +34,8 @@ TabScore は、ブロックを掘った数、倒したモブ、歩いた距離�
 
 - プレイヤーごとの累計と日別の値を、自前の統計として SQLite に保存します。再起動しても消えません。
 - `/tabscore change mine:diamond_ore:today` のように、全員のタブリストの数字をコマンドで変えられます。選んだ項目は再起動後も残ります。
+- 記録する項目のほかに、ping、体力、参加してからの時間という「今の値」も出せます。ping は低・普通・高を色で分けます。
+- 項目を選ぶ場面では、Tab 補完の候補に説明が付きます。
 - `/tabscore me`・`top`・`info` で、自分の値、上位 10 人、今日の値つきの一覧を見られます。
 - エンティティ数、チャンク数、TPS、MSPT、CPU、RAM のプレースホルダーを、どのスレッドからでも解決できる形で返します。TAB から使えます。
 - ゲーム本体の統計ファイルを、オフラインのプレイヤーも含めて DB に一度だけ取り込めます。
@@ -53,18 +55,20 @@ Paper 26.3 と Java 25 が必要です。プレースホルダーには Placehol
 playerlist-objective:
   enabled: true
   value: "%tabscore_value%"
+  fancy-value: "&f%tabscore_display%"
   fancy-display-default: "%player%"   # 既存の設定に合わせる
 placeholderapi-refresh-intervals:
   default-refresh-interval: 500
   "%tabscore_value%": 1000
+  "%tabscore_display%": 1000
 ```
 
 5. `/tab reload` を実行し、`/tabscore change mine` のように表示する項目を選びます。
 
-`value` には整数が必要です。`%tabscore_value%` は常に整数を返します。
+`value` には整数が必要です。`%tabscore_value%` は常に整数を返し、1.20.2 以前のクライアントと統合版に表示されます。`fancy-value` は 1.20.3 以降のクライアントに表示されるので、`12h 34m` や色つきの `45ms` を返す `%tabscore_display%` を設定します。
 
 > [!NOTE]
-> TAB の実画面での表示は、まだ実機で確認していません。コマンドとプレースホルダーはこのプラグインが提供するものです。TAB での描画は、TAB の版と設定によって変わります。
+> TAB 6.2.1 と 26.3 の公式クライアントで表示を確認しました。名前の前後に長い文字を付けていると、幅の狭い画面では右端の値が切れます。
 
 ## コマンド
 
@@ -72,9 +76,9 @@ placeholderapi-refresh-intervals:
 
 | コマンド | 権限 | 内容 |
 |---|---|---|
-| `/tabscore change <項目>` | `tabscore.admin`(既定は OP) | 全員の名前の右に出す項目を切り替えます。再起動後も保持されます |
+| `/tabscore change [項目]` | `tabscore.admin`(既定は OP) | 全員の名前の右に出す項目を切り替えます。再起動後も保持されます。項目を省くと、今の項目と主な項目の一覧を表示します |
 | `/tabscore me [項目]` | `tabscore.use`(既定は全員) | 自分の値を表示します |
-| `/tabscore top [項目]` | `tabscore.use` | 上位 10 人を表示します |
+| `/tabscore top [項目]` | `tabscore.use` | 上位 10 人を表示します。`ping` は小さい順です |
 | `/tabscore info [プレイヤー]` | `tabscore.use` | 今日の値つきの詳細一覧を表示します |
 | `/tabscore reload` | `tabscore.admin` | `config.yml` と `lang.yml` を再読み込みします |
 | `/tabscore import [confirm]` | OP またはコンソール | ゲーム本体の統計を一度だけ取り込みます(二重実行はできません) |
@@ -83,9 +87,11 @@ placeholderapi-refresh-intervals:
 
 `<カテゴリ>[:<キー>][:today|:week]`
 
-例: `mine`、`mine:diamond_ore`、`place:stone`、`kill`、`kill:zombie`、`kill:monster`、`deaths`、`deaths:fall`、`distance`、`distance:elytra`、`playtime`、`playtime:active`、`damage_dealt`、`damage_taken:fall`、`mine:stone:today`、`distance:week`。Tab 補完では、ブロックやエンティティの名前も出ます。
+例: `mine`、`mine:diamond_ore`、`place:stone`、`kills`、`kill:zombie`、`kill:monster`、`deaths`、`deaths:fall`、`distance`、`distance:elytra`、`playtime`、`playtime:active`、`playtime:session`、`ping`、`health`、`damage_dealt`、`damage_taken:fall`、`mine:stone:today`、`distance:week`。Tab 補完では、ブロックやエンティティの名前も出ます。
 
 `today` は設定したタイムゾーンでの今日、`week` は今日を含む直近 7 日です。
+
+`ping`、`health`、`playtime:session` は今の値で、保存しません。`today` と `week` は付けられず、`top` に出るのはオンラインの人だけです。
 
 <details>
 <summary>記録する項目</summary>
@@ -112,9 +118,11 @@ placeholderapi-refresh-intervals:
 | プレースホルダー | 値 |
 |---|---|
 | `%tabscore_value%` | 現在選択中の項目の値(**整数のみ**、カンマ無し) |
+| `%tabscore_display%` | 同じ値を短い文字にしたもの(`12h 34m`、色つきの `45ms`) |
 | `%tabscore_label%` | 項目名(例 `掘ったブロック: stone (今日)`) |
 | `%tabscore_selector%` / `%tabscore_unit%` | 項目 ID / 単位 |
 | `%tabscore_<項目>%` | 任意項目の整数値。`%tabscore_mine:stone%` または `%tabscore_mine_stone_today%` |
+| `%tabscore_display_<項目>%` | 任意項目を短い文字にしたもの。例 `%tabscore_display_playtime_today%` |
 
 値はオンラインのプレイヤーについてだけ、メモリから返します。オフラインのプレイヤーは 0 で、DB は読みません。
 
@@ -148,6 +156,8 @@ PlaceholderAPI 標準の `%server_total_entities%` は、TAB が非同期スレ�
 | `daily-retention-days` | `400` | 日別の値を残す日数 |
 | `default-metric` | `mine` | `/tabscore change` を使うまで出す項目 |
 | `afk-seconds` | `120` | 動き・視点・操作がこの秒数ないと AFK 扱い |
+| `ping.interval-seconds` | `3` | ping を読み直す間隔(秒) |
+| `ping.good-below` / `ping.bad-from` | `80` / `180` | この値未満は緑、この値以上は赤、間は黄 |
 | `timezone` | 空 | 日付の境界に使うタイムゾーン。空ならサーバーの既定 |
 | `bots.exclude` | `true` | 偽プレイヤーを記録しない |
 | `bots.name-regex` / `bots.names` / `bots.uuids` | 空 | 除外する Bot の名前(正規表現または一覧)と UUID |
@@ -157,7 +167,9 @@ PlaceholderAPI 標準の `%server_total_entities%` は、TAB が非同期スレ�
 
 ## 注意
 
-- 移動距離と稼働時間は毎秒サンプリングします。テレポートは距離に入れません。
+- 移動距離とプレイ時間は毎秒サンプリングします。テレポートは距離に入れません。
+- 記録はサーバーごとに分かれます。複数のサーバーに入れても、プレイ時間は合算しません。
+- Geyser で参加した統合版の人の ping は、Geyser の `forward-player-ping` が `false` だと実際より小さく出ることがあります。
 - 作成(`craft`)の Shift クリックは、材料の最小スタック数で概算します。
 - DB にはスキーマのバージョンがあります。古い DB は起動時に順に移行し、新しいバージョンの DB は読み込みを拒否します。
 
@@ -167,4 +179,4 @@ PlaceholderAPI 標準の `%server_total_entities%` は、TAB が非同期スレ�
 
 ## 今後の予定
 
-- 実機でタブリストの表示を確認し、スクリーンショットを足す。
+- タブリストのスクリーンショットを足す。

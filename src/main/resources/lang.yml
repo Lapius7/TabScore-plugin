@@ -33,7 +33,7 @@ period:
 cat:
   mine: "掘ったブロック"
   place: "置いたブロック"
-  kill: "Mob キル"
+  kill: "キル数"
   deaths: "死亡"
   damage_dealt: "与ダメージ"
   damage_taken: "被ダメージ"
