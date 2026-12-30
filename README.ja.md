@@ -46,7 +46,7 @@ TabScore は、ブロックを掘った数、倒したモブ、歩いた距離�
 
 Paper 26.3 と Java 25 が必要です。プレースホルダーには PlaceholderAPI、タブリストへの表示には TAB を使います。
 
-1. [Releases](https://github.com/Lapius7/TabScore-plugin/releases) から `tabscore-0.2.0.jar` を取得し、`plugins/` に置きます。
+1. [Releases](https://github.com/Lapius7/TabScore-plugin/releases) から `tabscore-0.2.1.jar` を取得し、`plugins/` に置きます。
 2. [PlaceholderAPI](https://github.com/PlaceholderAPI/PlaceholderAPI) と [TAB](https://github.com/NEZNAMY/TAB) を未導入なら入れます。
 3. サーバーを再起動します。
 4. `plugins/TAB/config.yml` の `playerlist-objective` の `value` に、プレースホルダーを設定します。
@@ -76,16 +76,16 @@ placeholderapi-refresh-intervals:
 
 | コマンド | 権限 | 内容 |
 |---|---|---|
-| `/tabscore change [項目]` | `tabscore.admin`(既定は OP) | 全員の名前の右に出す項目を切り替えます。再起動後も保持されます。項目を省くと、今の項目と主な項目の一覧を表示します |
-| `/tabscore me [項目]` | `tabscore.use`(既定は全員) | 自分の値を表示します |
-| `/tabscore top [項目]` | `tabscore.use` | 上位 10 人を表示します。`ping` は小さい順です |
-| `/tabscore info [プレイヤー]` | `tabscore.use` | 今日の値つきの詳細一覧を表示します |
+| `/tabscore change [metric]` | `tabscore.admin`(既定は OP) | 全員の名前の右に出す項目を切り替えます。再起動後も保持されます。項目を省くと、今の項目と主な項目の一覧を表示します |
+| `/tabscore me [metric]` | `tabscore.use`(既定は全員) | 自分の値を表示します |
+| `/tabscore top [metric]` | `tabscore.use` | 上位 10 人を表示します。`ping` は小さい順です |
+| `/tabscore info [player]` | `tabscore.use` | 今日の値つきの詳細一覧を表示します |
 | `/tabscore reload` | `tabscore.admin` | `config.yml` と `lang.yml` を再読み込みします |
 | `/tabscore import [confirm]` | OP またはコンソール | ゲーム本体の統計を一度だけ取り込みます(二重実行はできません) |
 
 ### 項目の書式
 
-`<カテゴリ>[:<キー>][:today|:week]`
+`<category>[:<key>][:today|:week]`
 
 例: `mine`、`mine:diamond_ore`、`place:stone`、`kills`、`kill:zombie`、`kill:monster`、`deaths`、`deaths:fall`、`distance`、`distance:elytra`、`playtime`、`playtime:active`、`playtime:session`、`ping`、`health`、`damage_dealt`、`damage_taken:fall`、`mine:stone:today`、`distance:week`。Tab 補完では、ブロックやエンティティの名前も出ます。
 
@@ -121,8 +121,8 @@ placeholderapi-refresh-intervals:
 | `%tabscore_display%` | 同じ値を短い文字にしたもの(`12h 34m`、色つきの `45ms`) |
 | `%tabscore_label%` | 項目名(例 `掘ったブロック: stone (今日)`) |
 | `%tabscore_selector%` / `%tabscore_unit%` | 項目 ID / 単位 |
-| `%tabscore_<項目>%` | 任意項目の整数値。`%tabscore_mine:stone%` または `%tabscore_mine_stone_today%` |
-| `%tabscore_display_<項目>%` | 任意項目を短い文字にしたもの。例 `%tabscore_display_playtime_today%` |
+| `%tabscore_<metric>%` | 任意項目の整数値。`%tabscore_mine:stone%` または `%tabscore_mine_stone_today%` |
+| `%tabscore_display_<metric>%` | 任意項目を短い文字にしたもの。例 `%tabscore_display_playtime_today%` |
 
 値はオンラインのプレイヤーについてだけ、メモリから返します。オフラインのプレイヤーは 0 で、DB は読みません。
 

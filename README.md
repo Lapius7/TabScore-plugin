@@ -46,7 +46,7 @@ TabScore counts what players do (blocks mined, mobs killed, distance walked, pla
 
 You need Paper 26.3 and Java 25. PlaceholderAPI is required to use the placeholders; TAB is needed for the tab list display.
 
-1. Download `tabscore-0.2.0.jar` from the [Releases](https://github.com/Lapius7/TabScore-plugin/releases) page and put it in `plugins/`.
+1. Download `tabscore-0.2.1.jar` from the [Releases](https://github.com/Lapius7/TabScore-plugin/releases) page and put it in `plugins/`.
 2. Install [PlaceholderAPI](https://github.com/PlaceholderAPI/PlaceholderAPI) and [TAB](https://github.com/NEZNAMY/TAB) if you have not.
 3. Restart the server.
 4. In `plugins/TAB/config.yml`, set the placeholder as the `playerlist-objective` value:
@@ -76,9 +76,9 @@ placeholderapi-refresh-intervals:
 
 | Command | Permission | What it does |
 |---|---|---|
-| `/tabscore change [item]` | `tabscore.admin` (OP) | Choose the item shown next to names for everyone. Kept after a restart. Without an item, shows the current one and a list of common items |
-| `/tabscore me [item]` | `tabscore.use` (everyone) | Your own value |
-| `/tabscore top [item]` | `tabscore.use` | Top 10 players. `ping` is sorted from the lowest |
+| `/tabscore change [metric]` | `tabscore.admin` (OP) | Choose the item shown next to names for everyone. Kept after a restart. Without an item, shows the current one and a list of common items |
+| `/tabscore me [metric]` | `tabscore.use` (everyone) | Your own value |
+| `/tabscore top [metric]` | `tabscore.use` | Top 10 players. `ping` is sorted from the lowest |
 | `/tabscore info [player]` | `tabscore.use` | Full list, with today's values |
 | `/tabscore reload` | `tabscore.admin` | Reload `config.yml` and `lang.yml` |
 | `/tabscore import [confirm]` | OP or console | Import the game's statistics once (cannot be run twice) |
@@ -121,8 +121,8 @@ Last login and login count are shown by `/tabscore info`.
 | `%tabscore_display%` | The same value as short text (`12h 34m`, colored `45ms`) |
 | `%tabscore_label%` | Item name, such as `Blocks mined: stone (today)` |
 | `%tabscore_selector%` / `%tabscore_unit%` | Item ID / unit |
-| `%tabscore_<item>%` | Integer value of any item: `%tabscore_mine:stone%` or `%tabscore_mine_stone_today%` |
-| `%tabscore_display_<item>%` | Short text of any item, e.g. `%tabscore_display_playtime_today%` |
+| `%tabscore_<metric>%` | Integer value of any item: `%tabscore_mine:stone%` or `%tabscore_mine_stone_today%` |
+| `%tabscore_display_<metric>%` | Short text of any item, e.g. `%tabscore_display_playtime_today%` |
 
 Values come from memory for online players only. Offline players return 0, and the database is never read.
 
