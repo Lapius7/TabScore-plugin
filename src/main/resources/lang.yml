@@ -64,7 +64,9 @@ label:
 desc:
   playtime: "この鯖で遊んだ時間の通算"
   playtime-today: "今日のプレイ時間"
+  playtime-week: "直近 7 日のプレイ時間"
   playtime-active: "離席を除いた時間"
+  playtime-imported: "導入時に引き継いだ時間"
   playtime-active-today: "今日の、離席を除いた時間"
   playtime-afk: "離席していた時間"
   playtime-session: "今回この鯖に入ってからの時間"

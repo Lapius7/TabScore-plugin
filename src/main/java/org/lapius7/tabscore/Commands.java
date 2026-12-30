@@ -98,8 +98,8 @@ final class Commands implements TabExecutor, Listener {
     /** 項目の説明(無ければ空)。 */
     private String desc(String selector) {
         Selector sel = Selector.parse(selector);
-        if (sel == null || sel.period() == Selector.Period.WEEK) return "";
-        String k = sel.cat().id + (sel.isTotalKey() ? "" : "-" + sel.key()) + (sel.period() == Selector.Period.TODAY ? "-today" : "");
+        if (sel == null) return "";
+        String k = sel.cat().id + (sel.isTotalKey() ? "" : "-" + sel.key()) + (sel.period() == Selector.Period.TOTAL ? "" : "-" + sel.period().name().toLowerCase(Locale.ROOT));
         String d = lang().opt("desc." + k);
         return d == null ? "" : d;
     }
