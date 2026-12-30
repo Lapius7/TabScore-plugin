@@ -46,7 +46,7 @@ TabScore counts what players do (blocks mined, mobs killed, distance walked, pla
 
 You need Paper 26.3 and Java 25. PlaceholderAPI is required to use the placeholders; TAB is needed for the tab list display.
 
-1. Download `tabscore-0.1.0.jar` from the [Releases](https://github.com/Lapius7/TabScore-plugin/releases) page and put it in `plugins/`.
+1. Download `tabscore-0.2.0.jar` from the [Releases](https://github.com/Lapius7/TabScore-plugin/releases) page and put it in `plugins/`.
 2. Install [PlaceholderAPI](https://github.com/PlaceholderAPI/PlaceholderAPI) and [TAB](https://github.com/NEZNAMY/TAB) if you have not.
 3. Restart the server.
 4. In `plugins/TAB/config.yml`, set the placeholder as the `playerlist-objective` value:

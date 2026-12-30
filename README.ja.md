@@ -46,7 +46,7 @@ TabScore は、ブロックを掘った数、倒したモブ、歩いた距離�
 
 Paper 26.3 と Java 25 が必要です。プレースホルダーには PlaceholderAPI、タブリストへの表示には TAB を使います。
 
-1. [Releases](https://github.com/Lapius7/TabScore-plugin/releases) から `tabscore-0.1.0.jar` を取得し、`plugins/` に置きます。
+1. [Releases](https://github.com/Lapius7/TabScore-plugin/releases) から `tabscore-0.2.0.jar` を取得し、`plugins/` に置きます。
 2. [PlaceholderAPI](https://github.com/PlaceholderAPI/PlaceholderAPI) と [TAB](https://github.com/NEZNAMY/TAB) を未導入なら入れます。
 3. サーバーを再起動します。
 4. `plugins/TAB/config.yml` の `playerlist-objective` の `value` に、プレースホルダーを設定します。
