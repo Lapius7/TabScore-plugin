@@ -2,7 +2,7 @@
 prefix: "<gradient:#7dd3fc:#a78bfa><bold>TabScore</bold></gradient> <dark_gray>»</dark_gray> "
 no-permission: "<prefix><red>権限がありません。"
 players-only: "<prefix><red>プレイヤーのみ実行できます。"
-usage: "<prefix><gray>/tabscore <white>change <項目> <dark_gray>| <white>me [項目] <dark_gray>| <white>top <項目> <dark_gray>| <white>info <プレイヤー> <dark_gray>| <white>reload <dark_gray>| <white>import"
+usage: "<prefix><gray>/tabscore <white>change [metric] <dark_gray>| <white>me [metric] <dark_gray>| <white>top [metric] <dark_gray>| <white>info [player] <dark_gray>| <white>reload <dark_gray>| <white>import"
 unknown-metric: "<prefix><red>不明な項目です: <white><input>"
 unknown-player: "<prefix><red>プレイヤーが見つかりません: <white><input>"
 changed: "<prefix><green>表示項目を <white><label> <green>(<white><selector><green>) に変更しました。"

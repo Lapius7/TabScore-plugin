@@ -10,11 +10,18 @@ import org.bukkit.configuration.file.YamlConfiguration;
 import java.io.File;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
+import java.util.Map;
 
 final class Lang {
     private final TabScorePlugin plugin;
     private final MiniMessage mm = MiniMessage.miniMessage();
     private YamlConfiguration y = new YamlConfiguration();
+
+    /** 前の版の既定の文言。 */
+    static final Map<String, String> PREVIOUS = Map.of(
+            "cat.playtime", "稼働時間",
+            "cat.kill", "Mob キル",
+            "usage", "<prefix><gray>/tabscore <white>change <項目> <dark_gray>| <white>me [項目] <dark_gray>| <white>top <項目> <dark_gray>| <white>info <プレイヤー> <dark_gray>| <white>reload <dark_gray>| <white>import");
 
     Lang(TabScorePlugin plugin) { this.plugin = plugin; }
 
@@ -23,8 +30,7 @@ final class Lang {
         if (!f.exists()) plugin.saveResource("lang.yml", false);
         y = YamlConfiguration.loadConfiguration(f);
         // 既定の文言を改めたもの。手で変えていないときだけ新しい既定に読み替える(ファイルは書き換えない)。
-        if ("稼働時間".equals(y.getString("cat.playtime"))) y.set("cat.playtime", null);
-        if ("Mob キル".equals(y.getString("cat.kill"))) y.set("cat.kill", null);
+        PREVIOUS.forEach((k, v) -> { if (v.equals(y.getString(k))) y.set(k, null); });
         var in = plugin.getResource("lang.yml");
         if (in != null) y.setDefaults(YamlConfiguration.loadConfiguration(new InputStreamReader(in, StandardCharsets.UTF_8)));
     }
