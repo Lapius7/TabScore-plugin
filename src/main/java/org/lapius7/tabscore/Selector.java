@@ -47,7 +47,8 @@ record Selector(Cat cat, String key, Period period) {
                 default -> { }
             }
         }
-        return new Selector(c, key, p);
+        Selector sel = new Selector(c, key, p);
+        return sel.live() && p != Period.TOTAL ? null : sel;
     }
 
     /** PlaceholderAPI 用: `mine_diamond_ore_today` のような '_' 区切りも受ける。 */
@@ -84,11 +85,17 @@ record Selector(Cat cat, String key, Period period) {
         }
     }
 
+    /** 今の値だけを見る項目(ping・体力・連続プレイ時間)。DB には無い。 */
+    boolean live() { return cat.live || (cat == Cat.PLAYTIME && key.equals("session")); }
+
+    /** 順位の向き。ping は小さいほうが上。 */
+    boolean ascending() { return cat == Cat.PING; }
+
     boolean isTotalKey() { return key.equals(Cat.TOTAL); }
 
     @Override
     public String toString() {
-        StringBuilder sb = new StringBuilder(cat.id);
+        StringBuilder sb = new StringBuilder(cat.shown);
         if (!isTotalKey()) sb.append(':').append(key.startsWith("#") ? key.substring(1) : key);
         if (period == Period.TODAY) sb.append(":today");
         else if (period == Period.WEEK) sb.append(":week");

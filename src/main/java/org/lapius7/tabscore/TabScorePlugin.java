@@ -20,6 +20,9 @@ public final class TabScorePlugin extends JavaPlugin {
     private Lang lang;
     private volatile Selector current;
     private volatile int afkMs = 120_000;
+    private volatile int pingEveryMs = 3000;
+    private volatile int pingGood = 80;
+    private volatile int pingBad = 180;
     private boolean excludeBots;
     private boolean excludeNoAddress;
     private Pattern botRegex;
@@ -58,6 +61,7 @@ public final class TabScorePlugin extends JavaPlugin {
         var pc = getCommand("tabscore");
         pc.setExecutor(cmd);
         pc.setTabCompleter(cmd);
+        getServer().getPluginManager().registerEvents(cmd, this);
 
         long period = Math.max(5, getConfig().getInt("database.flush-interval-seconds", 30));
         flushTask = Bukkit.getAsyncScheduler().runAtFixedRate(this, t -> flushAsync(), period, period, TimeUnit.SECONDS);
@@ -95,6 +99,9 @@ public final class TabScorePlugin extends JavaPlugin {
         reloadConfig();
         var c = getConfig();
         afkMs = Math.max(5, c.getInt("afk-seconds", 120)) * 1000;
+        pingEveryMs = Math.max(1, c.getInt("ping.interval-seconds", 3)) * 1000 - 100;
+        pingGood = c.getInt("ping.good-below", 80);
+        pingBad = Math.max(pingGood, c.getInt("ping.bad-from", 180));
         Days.setZone(c.getString("timezone", ""));
         excludeBots = c.getBoolean("bots.exclude", true);
         excludeNoAddress = c.getBoolean("bots.exclude-no-address", true);
@@ -125,6 +132,7 @@ public final class TabScorePlugin extends JavaPlugin {
     }
 
     int afkMs() { return afkMs; }
+    int pingEveryMs() { return pingEveryMs; }
     Store store() { return store; }
     Lang lang() { return lang; }
     Importer importer() { return importer; }
@@ -142,6 +150,7 @@ public final class TabScorePlugin extends JavaPlugin {
         if (isBot(p)) return;
         PlayerData d = new PlayerData(p.getUniqueId(), p.getName());
         d.lastSampleMs = System.currentTimeMillis();
+        if (!login && p.getLastLogin() > 0) d.joinedMs = p.getLastLogin();
         players.put(p.getUniqueId(), d);
         if (login) {
             d.add(Cat.LOGINS, Cat.TOTAL, 1);
@@ -189,16 +198,41 @@ public final class TabScorePlugin extends JavaPlugin {
         return store.write(drain());
     }
 
-    /** 表示値(単位換算済みの整数)。未ロードのオフラインは 0。 */
-    long value(UUID uuid, Selector s) {
+    /** 内部の単位のままの値(時間は秒)。未ロードのオフラインは 0、今の値の項目で分からないときは Fmt.UNKNOWN。 */
+    long raw(UUID uuid, Selector s) {
         PlayerData d = players.get(uuid);
-        if (d == null) return 0;
-        return d.get(s.cat(), s.key(), s.period()) / s.cat().scale;
+        if (d == null) return s.live() ? Fmt.UNKNOWN : 0;
+        return s.live() ? d.live(s) : d.get(s.cat(), s.key(), s.period());
+    }
+
+    /** 表示値(単位換算済みの整数)。分からないときは 0。 */
+    long value(UUID uuid, Selector s) { return Math.max(0, raw(uuid, s)) / s.cat().scale; }
+
+    char color(Selector s, long raw) { return Fmt.color(s, raw, pingGood, pingBad); }
+
+    /** 色つきの短い文字(§ 形式)。TAB の fancy-value 用。 */
+    String display(UUID uuid, Selector s) {
+        long raw = raw(uuid, s);
+        char c = color(s, raw);
+        return c == 0 ? Fmt.text(s, raw) : "\u00a7" + c + Fmt.text(s, raw);
+    }
+
+    /** 今オンラインの人だけの順位(ping など、記録しない項目)。 */
+    List<Store.Rank> liveTop(Selector s, int limit) {
+        List<Store.Rank> l = new ArrayList<>();
+        for (PlayerData d : players.values()) {
+            long v = d.live(s);
+            if (v != Fmt.UNKNOWN) l.add(new Store.Rank(d.uuid, d.name, v));
+        }
+        java.util.Comparator<Store.Rank> by = java.util.Comparator.comparingLong(Store.Rank::value);
+        l.sort((s.ascending() ? by : by.reversed()).thenComparing(Store.Rank::name));
+        return l.size() > limit ? l.subList(0, limit) : l;
     }
 
     String label(Selector s) {
-        String base = lang.plain("cat." + s.cat().id);
-        if (!s.isTotalKey()) base += ": " + (s.key().startsWith("#") ? s.key().substring(1) : s.key());
+        String own = s.isTotalKey() ? null : lang.opt("label." + s.cat().id + "-" + s.key());
+        String base = own != null ? own : lang.plain("cat." + s.cat().id);
+        if (own == null && !s.isTotalKey()) base += ": " + (s.key().startsWith("#") ? s.key().substring(1) : s.key());
         if (s.period() != Selector.Period.TOTAL) base += " (" + lang.plain("period." + s.period().name().toLowerCase()) + ")";
         return base;
     }
