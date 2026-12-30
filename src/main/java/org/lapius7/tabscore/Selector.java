@@ -61,13 +61,14 @@ record Selector(Cat cat, String key, Period period) {
             if (r.endsWith("_" + p)) { period = ":" + p; r = r.substring(0, r.length() - p.length() - 1); }
         }
         Cat best = null;
+        String name = "";
         for (Cat c : Cat.values()) {
-            if (r.equals(c.id) || r.startsWith(c.id + "_")) {
-                if (best == null || c.id.length() > best.id.length()) best = c;
+            for (String n : new String[]{c.id, c.shown}) {
+                if (n.length() > name.length() && (r.equals(n) || r.startsWith(n + "_"))) { best = c; name = n; }
             }
         }
         if (best == null) return null;
-        String rest = r.substring(best.id.length());
+        String rest = r.substring(name.length());
         if (rest.startsWith("_")) rest = ":" + rest.substring(1);
         return parse(best.id + rest + period);
     }

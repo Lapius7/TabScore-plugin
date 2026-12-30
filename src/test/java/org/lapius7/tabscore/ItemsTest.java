@@ -78,4 +78,14 @@ class ItemsTest {
         assertEquals(42, d.live(s("ping")));
         assertEquals(Fmt.UNKNOWN, d.live(s("health")));
     }
+
+    @Test void underscoreFormAcceptsBothNames() {
+        for (String n : new String[]{"kills", "kill"}) {
+            assertEquals(s("kill:player:today"), Selector.parseLoose(n + "_player_today"));
+            assertEquals(s("kill:today"), Selector.parseLoose(n + "_today"));
+        }
+        assertEquals(s("damage_dealt:week"), Selector.parseLoose("damage_dealt_week"));
+        assertEquals(s("playtime:session"), Selector.parseLoose("playtime_session"));
+        assertNull(Selector.parseLoose("killsx_player"));
+    }
 }
