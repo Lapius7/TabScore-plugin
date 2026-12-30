@@ -4,7 +4,7 @@ import me.clip.placeholderapi.expansion.PlaceholderExpansion;
 import org.bukkit.OfflinePlayer;
 import org.jetbrains.annotations.NotNull;
 
-/** %tabscore_value% / %tabscore_label% / %tabscore_unit% / %tabscore_<項目>%。メモリのみ参照(ブロックしない)。 */
+/** %tabscore_value% / %tabscore_display% / %tabscore_label% / %tabscore_unit% / %tabscore_<項目>% / %tabscore_display_<項目>%。メモリのみ参照(ブロックしない)。 */
 final class Papi extends PlaceholderExpansion {
     private final TabScorePlugin plugin;
 
@@ -26,6 +26,12 @@ final class Papi extends PlaceholderExpansion {
         String mv = plugin.metrics().get(params);
         if (mv != null) return mv;
         if (player == null) return "0";
+        String low = params.toLowerCase(java.util.Locale.ROOT);
+        if (low.equals("display")) return plugin.display(player.getUniqueId(), plugin.current());
+        if (low.startsWith("display_")) {
+            Selector ds = Selector.parseLoose(params.substring(8));
+            return ds == null ? null : plugin.display(player.getUniqueId(), ds);
+        }
         Selector s = params.equalsIgnoreCase("value") ? plugin.current() : Selector.parseLoose(params);
         if (s == null) return null;
         return Long.toString(plugin.value(player.getUniqueId(), s));

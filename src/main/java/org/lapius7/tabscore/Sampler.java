@@ -15,15 +15,25 @@ final class Sampler {
     private static final double MAX_STEP = 200; // これを超える移動はテレポート扱いで無視
 
     private final TabScorePlugin plugin;
+    private long lastPingMs;
 
     Sampler(TabScorePlugin plugin) { this.plugin = plugin; }
 
     void tick() {
         Days.refresh();
         long now = System.currentTimeMillis();
+        boolean ping = now - lastPingMs >= plugin.pingEveryMs();
+        if (ping) lastPingMs = now;
         for (Player p : Bukkit.getOnlinePlayers()) {
             PlayerData d = plugin.data(p);
             if (d == null) continue;
+            d.health = (long) Math.ceil(p.getHealth());
+            if (ping || d.ping == Fmt.UNKNOWN) {
+                int v = p.getPing();
+                // 参加直後の 0 は、まだ応答が返っていないだけのことがある
+                d.ping = v <= 0 && now - d.joinedMs < 10_000 ? Fmt.UNKNOWN : v;
+            }
+
             Location l = p.getLocation();
             Location prev = d.lastLoc;
             d.lastLoc = l;

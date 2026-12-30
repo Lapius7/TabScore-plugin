@@ -13,6 +13,12 @@ default-metric: mine
 # AFK 判定。この秒数、動き・視点・操作が無いと AFK 扱い(playtime:afk に入る)
 afk-seconds: 120
 
+# ping の表示。色は good-below 未満が緑、bad-from 以上が赤、間が黄(ms)
+ping:
+  interval-seconds: 3
+  good-below: 80
+  bad-from: 180
+
 # 日別集計の日付境界に使うタイムゾーン(空なら鯖の既定)
 timezone: ""
 

@@ -23,6 +23,11 @@ final class PlayerData {
     long carryMs;
     volatile long lastActiveMs = System.currentTimeMillis();
 
+    // 今の値(メインスレッドで写し、どのスレッドからでも読む)
+    volatile long joinedMs = System.currentTimeMillis();
+    volatile long ping = Fmt.UNKNOWN;
+    volatile long health = Fmt.UNKNOWN;
+
     PlayerData(UUID uuid, String name) {
         this.uuid = uuid;
         this.name = name;
@@ -49,6 +54,15 @@ final class PlayerData {
         String ds = day + "|" + ts;
         daily.computeIfAbsent(ds, k -> new LongAdder()).add(delta);
         pending.computeIfAbsent(ds, k -> new LongAdder()).add(delta);
+    }
+
+    /** 今の値(ping は ms、体力は HP、連続プレイ時間は秒)。 */
+    long live(Selector s) {
+        return switch (s.cat()) {
+            case PING -> ping;
+            case HEALTH -> health;
+            default -> Math.max(0, System.currentTimeMillis() - joinedMs) / 1000;
+        };
     }
 
     long get(Cat cat, String sub, Selector.Period period) {

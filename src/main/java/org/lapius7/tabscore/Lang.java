@@ -22,6 +22,9 @@ final class Lang {
         File f = new File(plugin.getDataFolder(), "lang.yml");
         if (!f.exists()) plugin.saveResource("lang.yml", false);
         y = YamlConfiguration.loadConfiguration(f);
+        // 既定の文言を改めたもの。手で変えていないときだけ新しい既定に読み替える(ファイルは書き換えない)。
+        if ("稼働時間".equals(y.getString("cat.playtime"))) y.set("cat.playtime", null);
+        if ("Mob キル".equals(y.getString("cat.kill"))) y.set("cat.kill", null);
         var in = plugin.getResource("lang.yml");
         if (in != null) y.setDefaults(YamlConfiguration.loadConfiguration(new InputStreamReader(in, StandardCharsets.UTF_8)));
     }
@@ -30,6 +33,9 @@ final class Lang {
         String s = y.getString(key);
         return s == null ? key : s;
     }
+
+    /** 無ければ null。 */
+    String opt(String key) { return y.getString(key); }
 
     /** MiniMessage タグ無しのプレーン文字列(ラベル・単位用)。 */
     String plain(String key) { return raw(key); }
@@ -41,6 +47,9 @@ final class Lang {
     }
 
     void send(CommandSender to, String key, TagResolver... r) { to.sendMessage(get(key, r)); }
+
+    /** 他の Component を差し込む用。 */
+    static TagResolver c(String name, Component v) { return Placeholder.component(name, v); }
 
     static TagResolver p(String name, Object v) { return Placeholder.unparsed(name, String.valueOf(v)); }
 }

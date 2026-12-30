@@ -4,7 +4,7 @@ plugins {
 }
 
 group = "org.lapius7"
-version = "0.1.0"
+version = "0.2.0"
 
 repositories {
     mavenCentral()
@@ -15,6 +15,9 @@ repositories {
 dependencies {
     paperweight.paperDevBundle("26.3.build.262-stable")
     compileOnly("me.clip:placeholderapi:2.11.6")
+    testImplementation(platform("org.junit:junit-bom:5.11.4"))
+    testImplementation("org.junit.jupiter:junit-jupiter")
+    testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
 
 java {
@@ -26,6 +29,8 @@ tasks.processResources {
     inputs.properties(props)
     filesMatching("plugin.yml") { expand(props) }
 }
+
+tasks.test { useJUnitPlatform() }
 
 tasks.jar {
     archiveFileName = "tabscore-${project.version}.jar"

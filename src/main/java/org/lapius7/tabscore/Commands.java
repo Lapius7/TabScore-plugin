@@ -1,5 +1,11 @@
 package org.lapius7.tabscore;
 
+import com.destroystokyo.paper.event.server.AsyncTabCompleteEvent;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.event.ClickEvent;
+import net.kyori.adventure.text.event.HoverEvent;
+import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.OfflinePlayer;
@@ -9,6 +15,8 @@ import org.bukkit.command.ConsoleCommandSender;
 import org.bukkit.command.TabExecutor;
 import org.bukkit.entity.EntityType;
 import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.Listener;
 import org.jetbrains.annotations.NotNull;
 
 import java.time.Instant;
@@ -23,7 +31,7 @@ import java.util.UUID;
 
 import static org.lapius7.tabscore.Lang.p;
 
-final class Commands implements TabExecutor {
+final class Commands implements TabExecutor, Listener {
     private static final List<String> SUBS = List.of("change", "me", "top", "info", "reload", "import");
     private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
 
@@ -66,12 +74,49 @@ final class Commands implements TabExecutor {
 
     private void change(CommandSender s, String[] a) {
         if (!admin(s)) return;
-        if (a.length < 2) { lang().send(s, "usage"); return; }
+        if (a.length < 2) { items(s); return; }
         Selector sel = Selector.parse(a[1]);
         if (sel == null) { lang().send(s, "unknown-metric", p("input", a[1])); return; }
         plugin.setCurrent(sel);
         lang().send(s, "changed", p("label", plugin.label(sel)), p("selector", sel));
     }
+
+    /** /tabscore change だけのとき: 今の項目と、よく使う項目の一覧。 */
+    private static final List<String> MAIN = List.of("playtime", "playtime:today", "playtime:active", "playtime:session",
+            "ping", "health", "kills", "deaths", "distance", "mine", "place");
+
+    private void items(CommandSender s) {
+        lang().send(s, "current", p("label", plugin.label(plugin.current())), p("selector", plugin.current()));
+        for (String it : MAIN) {
+            String cmd = "/tabscore change " + it;
+            Component name = Component.text(it).clickEvent(ClickEvent.runCommand(cmd)).hoverEvent(HoverEvent.showText(Component.text(cmd)));
+            lang().send(s, "item-line", Lang.c("item", name), p("desc", desc(it)));
+        }
+        lang().send(s, "item-more");
+    }
+
+    /** 項目の説明(無ければ空)。 */
+    private String desc(String selector) {
+        Selector sel = Selector.parse(selector);
+        if (sel == null) return "";
+        String k = sel.cat().id + (sel.isTotalKey() ? "" : "-" + sel.key()) + (sel.period() == Selector.Period.TOTAL ? "" : "-" + sel.period().name().toLowerCase(Locale.ROOT));
+        String d = lang().opt("desc." + k);
+        return d == null ? "" : d;
+    }
+
+    /** 値の文字。ping と体力は色つき、ほかは文面側の色のまま。 */
+    private TagResolver val(String tag, Selector sel, long raw) {
+        Component c = Component.text(Fmt.text(sel, raw));
+        return Lang.c(tag, switch (plugin.color(sel, raw)) {
+            case 'a' -> c.color(NamedTextColor.GREEN);
+            case 'e' -> c.color(NamedTextColor.YELLOW);
+            case 'c' -> c.color(NamedTextColor.RED);
+            case '7' -> c.color(NamedTextColor.GRAY);
+            default -> c;
+        });
+    }
+
+    private String unitAfter(Selector sel) { return Fmt.hasUnit(sel) ? "" : lang().plain("unit." + sel.cat().unit); }
 
     private void me(CommandSender s, String[] a) {
         if (!(s instanceof Player pl)) { lang().send(s, "players-only"); return; }
@@ -80,24 +125,28 @@ final class Commands implements TabExecutor {
             sel = Selector.parse(a[1]);
             if (sel == null) { lang().send(s, "unknown-metric", p("input", a[1])); return; }
         }
-        lang().send(s, "me", p("label", plugin.label(sel)), p("value", plugin.value(pl.getUniqueId(), sel)),
-                p("unit", lang().plain("unit." + sel.cat().unit)));
+        lang().send(s, "me", p("label", plugin.label(sel)), val("value", sel, plugin.raw(pl.getUniqueId(), sel)),
+                p("unit", unitAfter(sel)));
     }
 
     private void top(CommandSender s, String[] a) {
         Selector sel = a.length >= 2 ? Selector.parse(a[1]) : plugin.current();
         if (sel == null) { lang().send(s, "unknown-metric", p("input", a[1])); return; }
         final Selector fs = sel;
+        if (sel.live()) { showTop(s, fs, plugin.liveTop(fs, 10)); return; }
         plugin.flushAsync();
         plugin.store().top(sel.cat(), sel.key(), sel.period(), 10).whenComplete((rows, err) -> sync(() -> {
             if (err != null) { lang().send(s, "db-error"); return; }
-            lang().send(s, "top-header", p("label", plugin.label(fs)), p("unit", lang().plain("unit." + fs.cat().unit)));
-            if (rows.isEmpty()) lang().send(s, "top-empty");
-            int i = 1;
-            for (Store.Rank r : rows) {
-                lang().send(s, "top-line", p("rank", i++), p("name", r.name()), p("value", r.value() / fs.cat().scale));
-            }
+            showTop(s, fs, rows);
         }));
+    }
+
+    private void showTop(CommandSender s, Selector sel, List<Store.Rank> rows) {
+        String unit = sel.cat() == Cat.PLAYTIME ? lang().plain("unit.time") : lang().plain("unit." + sel.cat().unit);
+        lang().send(s, "top-header", p("label", plugin.label(sel)), p("unit", unit));
+        if (rows.isEmpty()) lang().send(s, "top-empty");
+        int i = 1;
+        for (Store.Rank r : rows) lang().send(s, "top-line", p("rank", i++), p("name", r.name()), val("value", sel, r.value()));
     }
 
     private void info(CommandSender s, String[] a) {
@@ -118,8 +167,9 @@ final class Commands implements TabExecutor {
             for (Cat c : Cat.values()) {
                 long v = t.getOrDefault(c.id + "|*", 0L);
                 if (v == 0) continue;
-                lang().send(s, "info-line", p("label", lang().plain("cat." + c.id)), p("value", v / c.scale),
-                        p("unit", lang().plain("unit." + c.unit)), p("today", td.getOrDefault(c.id + "|*", 0L) / c.scale));
+                Selector cs = new Selector(c, Cat.TOTAL, Selector.Period.TOTAL);
+                lang().send(s, "info-line", p("label", lang().plain("cat." + c.id)), p("value", Fmt.text(cs, v)),
+                        p("unit", unitAfter(cs)), p("today", Fmt.text(cs, td.getOrDefault(c.id + "|*", 0L))));
                 if (c.kind == Cat.Kind.NONE) continue;
                 List<Map.Entry<String, Long>> subs = new ArrayList<>();
                 for (Map.Entry<String, Long> e : t.entrySet()) {
@@ -131,7 +181,7 @@ final class Commands implements TabExecutor {
                 int n = c == Cat.DISTANCE || c == Cat.PLAYTIME ? 6 : 3;
                 for (int i = 0; i < Math.min(n, subs.size()); i++) {
                     if (i > 0) sb.append(", ");
-                    sb.append(subs.get(i).getKey().substring(c.id.length() + 1)).append(' ').append(subs.get(i).getValue() / c.scale);
+                    sb.append(subs.get(i).getKey().substring(c.id.length() + 1)).append(' ').append(Fmt.text(cs, subs.get(i).getValue()));
                 }
                 lang().send(s, "info-sub", p("top", sb));
             }
@@ -180,6 +230,29 @@ final class Commands implements TabExecutor {
         };
     }
 
+    /** 項目の補完に説明を付ける。説明の無い候補だけのときは、通常の補完に任せる。 */
+    @EventHandler(ignoreCancelled = true)
+    public void onAsyncTab(AsyncTabCompleteEvent e) {
+        if (!e.isCommand() || e.isHandled()) return;
+        String b = e.getBuffer();
+        String[] t = (b.startsWith("/") ? b.substring(1) : b).split(" ", -1);
+        if (t.length != 3) return;
+        String root = t[0].toLowerCase(Locale.ROOT), sub = t[1].toLowerCase(Locale.ROOT);
+        if (root.startsWith("tabscore:")) root = root.substring(9);
+        if (!root.equals("tabscore") && !root.equals("ts")) return;
+        if (!List.of("change", "top", "me").contains(sub) || !allowed(e.getSender(), sub)) return;
+        List<AsyncTabCompleteEvent.Completion> out = new ArrayList<>();
+        boolean any = false;
+        for (String x : completeSelector(t[2])) {
+            String d = desc(x);
+            any |= !d.isEmpty();
+            out.add(AsyncTabCompleteEvent.Completion.completion(x, d.isEmpty() ? null : Component.text(d)));
+        }
+        if (!any) return;
+        e.completions(out);
+        e.setHandled(true);
+    }
+
     private static List<String> filter(List<String> all, String prefix) {
         String p = prefix.toLowerCase(Locale.ROOT);
         List<String> out = new ArrayList<>();
@@ -195,11 +268,11 @@ final class Commands implements TabExecutor {
         int first = lower.indexOf(':');
         if (first < 0) {
             List<String> bases = new ArrayList<>();
-            for (Cat c : Cat.values()) bases.add(c.id);
+            for (Cat c : Cat.values()) bases.add(c.shown);
             return filter(bases, lower);
         }
         Cat cat = Cat.of(lower.substring(0, first));
-        if (cat == null) return List.of();
+        if (cat == null || cat.live) return List.of();
         String rest = lower.substring(first + 1);
         String head = lower.substring(0, first + 1);
         List<String> out = new ArrayList<>();
@@ -207,6 +280,7 @@ final class Commands implements TabExecutor {
         if (second >= 0) {
             // base:key:<period>
             String keyPart = rest.substring(0, second);
+            if (cat == Cat.PLAYTIME && keyPart.equals("session")) return List.of();
             String pre = head + keyPart + ":";
             for (String p : PERIODS) out.add(pre + p);
             return filter(out, lower);
